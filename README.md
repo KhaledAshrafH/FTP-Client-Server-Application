@@ -1,71 +1,122 @@
-# FTP Client-Server Application
+<div align="center">
 
-This is a implementation of a FTP (File Transfer Protocol) client-server application using Java sockets. The client can connect to the server, login with username and password, and download files from the server. The server can handle multiple clients and authenticate them using a file that stores the authorized users and their passwords. The server also has a file that stores the directories and files that are allowed for each client.
+<img src="assets/FTP-Client-Server-cover-modified.png" alt="FTP Client–Server cover" width="100%" />
 
-## Features
+# FTP Client–Server
 
-This project has the following features:
+**Java socket file-transfer app modelled on FTP: a multithreaded server with a control channel and a data channel, user authentication and file download by category.**
 
-- Multiple clients: The server can handle multiple clients that run on different devices and connect to the server using its IP address.
-- Authentication: The server can verify the identity of the clients using their username and password that are stored in a text file.
-- File transfer: The client can download files from the server using a separate data connection that is created on a different port number.
-- Directory listing: The client can see the list of directories and files that are available for them on the server using a simple command.
-- Connection closing: The client can close the connection with the server after downloading a file and resume it later without logging in again.
+<p>
+  <img src="https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java" />
+  <img src="https://img.shields.io/badge/Java_Sockets-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java Sockets" />
+</p>
 
-## How to run
+<a href="https://khaledashraf.vercel.app/en/projects/ftp-client-server"><b>Portfolio</b></a> &nbsp;•&nbsp; <a href="https://github.com/KhaledAshrafH/FTP-Client-Server-Application/issues"><b>Report an Issue</b></a>
 
-To run this project, you need to have Java installed on your machine.
+</div>
 
-1. Clone this repository or download it as a zip file.
-2. Open a terminal or command prompt and navigate to the project folder.
-3. Compile the source code using the following command:
-    ```bash
-    javac FTP_Client.java FTP_Server.java
-    ```
-4. Run the server using the following command:
-    ```bash
-    java FTP_Server
-    ```
-5. Run the client using the following command:
-    ```bash
-    java FTP_Client
-    ```
-6. You can run multiple clients on different devices by specifying the IP address of the server as an argument to the client program. For example:
-    ```bash
-    java FTP_Client 192.168.0.1
-    ```
+---
 
-## How to use
+## 📖 About
 
-To use this application, follow these steps:
+A simplified **FTP-style** file server and client written with raw **Java sockets** for the *Computer Networks* course. Like real FTP, it separates the **control connection** (commands and replies) from the **data connection** (file bytes):
 
-1. When you run the client program, you will be prompted to enter your username.
-2. The server will check if your username exists in the UserNames Directory. If it does, it will ask you to enter your password.
-3. The server will compare your password with the one stored in the username.txt file. If they match, you will be logged in successfully.
-4. To see the list of directories that are available for you, enter the command `show my directories`.
-5. To see the list of files in a specific directory, enter the command `show <directory name>`. For example, `show Movies`.
-6. To download a file from the server, enter the command `<file name>`. For example, `Joker`.
-7. To close the connection with the server, enter the command `close`.
+| Channel | Port | Used for |
+|---|:-:|---|
+| Control | **33222** | Login, directory choice, file request, replies |
+| Data | **33223** | Opened per download to stream the file, then closed |
 
-## Files
+## ✨ Features
 
-This project contains the following files:
+- **Multithreaded server**: every accepted client is handled by its own `ClientConnection` thread.
+- **Authentication**: the username is checked against `UserNames/<user>/<user>.txt`, then the password is verified. A failed login closes the session.
+- **Browse and download**: choose a category (**Movies**, **Music** or **Docs**), then a file name. The server streams the file over the data port and the client saves it locally.
+- **Multiple downloads per session**: the data socket closes after each file while the control connection stays open, until the client answers **Y** to *"Do you want close connection?"*
+- The client saves each download to `UserNames/<user>/<category>/`.
+- Wrong usernames and passwords are rejected and the session ends.
 
-- FTP_Client.java: This is the source code for the client program.
-- FTP_Server.java: This is the source code for the server program.
-- UsersNames: This is a directory that stores the authorized users and their passwords in the format `username.txt contains password`.
-- Directories: This is a directory that stores the directories and files that are allowed for each user.
-- Movies, Music, Docs: These are sample directories that contain some sample files for testing purposes.
+## 🔄 Protocol
 
-## Limitations
+```text
+Client                                   Server (33222 control / 33223 data)
+  │ ── username ─────────────────────────► │  user folder exists?
+  │ ◄──────────────────────── true/false ── │
+  │ ── password ─────────────────────────► │
+  │ ◄──────────────── "Login Successfuly." ─│
+  │    (client: "Do you want close connection?(Y/N)" → N)
+  │ ── "Show my directories" ────────────► │
+  │ ◄── "the available dirs.(Movies, …)" ── │
+  │ ── "Music" ──────────────────────────► │
+  │ ◄── available files ── / ── ".MP3" ──── │
+  │ ── file name ────────────────────────► │
+  │ ═══ connect :33223, send path, receive bytes ═══  ← data channel
+  │    … loop until the client answers Y
+```
 
-This project has some limitations that can be improved in future versions:
+## 📸 Screenshots
 
-- The communication between the client and the server is not encrypted or secure.
-- The server does not support concurrent file transfers or resume interrupted downloads.
-- The client does not have a graphical user interface or any error handling mechanisms.
-- The files and directories are hard-coded in the text files and cannot be modified dynamically.
+| Server | Client |
+|:-:|:-:|
+| <img src="Run_FTP_Server.PNG" alt="Server console" width="420" /> | <img src="Run_FTP_Client.PNG" alt="Client console" width="360" /> |
 
-## License
+## 🛠️ Tech Stack
 
-This project is licensed under [MIT License].
+| Area | Technologies |
+|---|---|
+| **Language** | Java 8 |
+| **Networking** | TCP sockets (ServerSocket / Socket), DataInputStream / DataOutputStream, Separate control (33222) & data (33223) ports |
+| **Concurrency** | Thread per client |
+| **Build** | NetBeans (Ant) |
+
+## 📁 Project Structure
+
+```text
+FTP-Client-Server-Application
+├── src/
+│   ├── ftp_server/FTP_Server.java   # ServerSocket ×2, ClientConnection thread
+│   └── ftp_client/FTP_Client.java   # console client
+├── Directories/                     # files served: movies/, music/, docs/
+├── UserNames/<user>/<user>.txt      # one folder per user, holding the password
+├── dist/FTP_Project.jar
+└── build.xml, nbproject/            # NetBeans (Ant) project
+```
+
+## 🚀 Getting Started
+
+**Prerequisites:** Java 8 or newer, on **Windows** (see the note below).
+
+```bat
+git clone https://github.com/KhaledAshrafH/FTP-Client-Server-Application.git
+cd FTP-Client-Server-Application
+mkdir UserNames\khaled\Movies UserNames\khaled\Music UserNames\khaled\Docs
+javac -d out src/ftp_server/FTP_Server.java src/ftp_client/FTP_Client.java
+java -cp out ftp_server.FTP_Server      # terminal 1
+java -cp out ftp_client.FTP_Client      # terminal 2 (open more for more clients)
+```
+
+The `mkdir` line creates the download folders for the sample user, because the client does not create them. Log in as **`khaled`** (the password is in `UserNames/khaled/khaled.txt`), answer **N**, then pick a category and a file that exists in `Directories/`:
+
+| Category | Sample file in the repo |
+|---|---|
+| `Movies` | `Free Fire` |
+| `Music` | `Amr Diab` |
+| `Docs` | `File 1` |
+
+To add a user, create `UserNames/<name>/<name>.txt` with the password on its first line.
+
+> [!WARNING]
+> - File paths use Windows separators (`UserNames\\…`, `Directories\\…`), so as written the project runs on Windows. Switch to `File.separator` or `Paths.get(...)` to run it on Linux or macOS.
+> - The client always connects to `localhost`, so the client and server must run on the same machine.
+> - Typing a category that does not exist leaves the client waiting forever. Restart it and choose `Movies`, `Music` or `Docs`.
+
+## 📄 License
+
+Distributed under the **MIT License**. See [`LICENSE.md`](LICENSE.md) for details.
+
+---
+
+<div align="center">
+  <sub>Built by <a href="https://github.com/KhaledAshrafH">Khaled Ashraf</a> &nbsp;·&nbsp; <a href="https://khaledashraf.vercel.app/en">Portfolio</a> &nbsp;·&nbsp; <a href="https://linkedin.com/in/5aleda4rf">LinkedIn</a></sub>
+  <br />
+  <sub>If you find this project useful, consider giving it a ⭐</sub>
+</div>
